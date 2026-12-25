@@ -1,0 +1,63 @@
+name: transfer-rewrite4-medium-bf16
+on: workflow_dispatch
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - model-00001-of-00014.safetensors
+          - model-00002-of-00014.safetensors
+          - model-00003-of-00014.safetensors
+          - model-00004-of-00014.safetensors
+          - model-00005-of-00014.safetensors
+          - model-00006-of-00014.safetensors
+          - model-00007-of-00014.safetensors
+          - model-00008-of-00014.safetensors
+          - model-00009-of-00014.safetensors
+          - model-00010-of-00014.safetensors
+          - model-00011-of-00014.safetensors
+          - model-00012-of-00014.safetensors
+          - model-00013-of-00014.safetensors
+          - model-00014-of-00014.safetensors
+          - mtp.safetensors
+    steps:
+      - name: Download shard from Hugging Face
+        run: |
+          curl -L --retry 5 -o "${{ matrix.file }}" "https://huggingface.co/beileng/rewrite4-medium-bf16/resolve/main/${{ matrix.file }}"
+          ls -lh "${{ matrix.file }}"
+      - name: Upload shard to ModelScope
+        env:
+          MODELSCOPE_TOKEN: ${{ secrets.MODELSCOPE_TOKEN }}
+        run: |
+          pip install -q modelscope-hub
+          python3 - <<'PY'
+          import os
+          from modelscope_hub import HubApi
+          api = HubApi(token=os.environ["MODELSCOPE_TOKEN"])
+          f = "${{ matrix.file }}"
+          print(api.upload_file("a1506626574/rewrite4-medium-bf16", "model", f, f))
+          PY
+  small-files:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download small files
+        run: |
+          mkdir -p out
+          for f in .gitattributes INSTRUCTION.txt MTP_EMBED_INFO.json README.md TECHNICAL_REPORT.md chat_template.jinja config.json generation_config.json model.safetensors.index.json tokenizer.json tokenizer_config.json; do
+            curl -L --retry 5 -o "out/$f" "https://huggingface.co/beileng/rewrite4-medium-bf16/resolve/main/$f"
+          done
+          ls -lh out
+      - name: Upload small files to ModelScope
+        env:
+          MODELSCOPE_TOKEN: ${{ secrets.MODELSCOPE_TOKEN }}
+        run: |
+          pip install -q modelscope-hub
+          python3 - <<'PY'
+          import os
+          from modelscope_hub import HubApi
+          api = HubApi(token=os.environ["MODELSCOPE_TOKEN"])
+          for f in sorted(os.listdir("out")):
+              print(f, api.upload_file("a1506626574/rewrite4-medium-bf16", "model", f"out/{f}", f))
+          PY
