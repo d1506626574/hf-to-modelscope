@@ -1,0 +1,36 @@
+name: transfer-h3-models
+on: workflow_dispatch
+jobs:
+  file:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        path:
+          - models/diffusion_models/MiniMax-H3/minimax_h3_banzhang_fl2va_ref2va_b25-49_w6a8_g16.safetensors
+          - models/diffusion_models/minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors
+          - models/text_encoders/qwen3vl_32b_h3_te_int8_convrot.safetensors
+          - models/vae/minimax_h3_audio_vae_fp32.safetensors
+          - models/vae/minimax_h3_video_vae_int8_convrot.safetensors
+          - models/latent_upscale_models/h3_upscaler_lms_v0.1.safetensors
+          - models/latent_upscale_models/h3_upscaler_lms_v0.1_fp32.safetensors
+          - models/vae_approx/taeh3.safetensors
+          - models/vae_approx/taeh3_full.safetensors
+    steps:
+      - name: Download from dataset
+        run: |
+          mkdir -p "$(dirname "${{ matrix.path }}")"
+          curl -L --retry 5 -o "${{ matrix.path }}" "https://modelscope.cn/datasets/a1506626574/h3-render-vault/resolve/master/${{ matrix.path }}"
+          ls -lh "${{ matrix.path }}"
+      - name: Upload to model repo
+        env:
+          MODELSCOPE_TOKEN: ${{ secrets.MODELSCOPE_TOKEN }}
+        run: |
+          pip install -q modelscope-hub
+          python3 - <<'PY'
+          import os
+          from modelscope_hub import HubApi
+          api = HubApi(token=os.environ["MODELSCOPE_TOKEN"])
+          p = "${{ matrix.path }}"
+          print(api.upload_file("a1506626574/h3-render-models", "model", p, p))
+          PY
